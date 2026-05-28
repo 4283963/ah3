@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  name         String
+  role         String     @default("HR")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  candidates   Candidate[]
+  jobs         Job[]
+  matches      Match[]   @relation("ReviewedMatches")
+}
+
+model Candidate {
+  id           String     @id @default(cuid())
+  name         String
+  email        String?
+  phone        String?
+  education    String?
+  workYears    Int?
+  skills       String
+  rawText      String
+  sourceFile   String?
+  sourceType   String?
+  tags         String
+  score        Float?     @default(0)
+  commuteDistanceKm Float? @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  createdById  String
+  createdBy    User       @relation(fields: [createdById], references: [id])
+  experiences  Experience[]
+  matches      Match[]
+}
+
+model Experience {
+  id           String     @id @default(cuid())
+  company      String
+  position     String
+  startDate    DateTime?
+  endDate      DateTime?
+  description  String?
+
+  candidateId  String
+  candidate    Candidate  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+}
+
+model Job {
+  id           String     @id @default(cuid())
+  title        String
+  department   String
+  description  String
+  requirements String
+  minEducation String?
+  minWorkYears Int?
+  requiredSkills String
+  status       String     @default("OPEN")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  createdById  String
+  createdBy    User       @relation(fields: [createdById], references: [id])
+  matches      Match[]
+}
+
+model Match {
+  id           String     @id @default(cuid())
+  candidateId  String
+  jobId        String
+  score        Float
+  status       String     @default("PENDING")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  candidate    Candidate  @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  job          Job        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  reviewedById String?
+  reviewedBy   User?      @relation("ReviewedMatches", fields: [reviewedById], references: [id])
+
+  @@unique([candidateId, jobId])
+}
